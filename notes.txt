@@ -264,3 +264,112 @@ stores the length.
 In zig we can just use the len attribute to find the length.
 
 In zig you can use @TypeOf() function to check the type of any object in zig.
+
+Example:
+const std = @import("std");
+pub fn main() !void {
+	const simple_array = [_]i32{1, 2, 3, 4};
+	const string_obj: []const u8 = "A string object";
+	std.debug.print(
+		"Type 1: {}\n", .{@TypeOf(simple_array)}
+	);
+	std.debug.print(
+		"Type 2: {}\n", .{@TypeOf("A string literal")}
+	);
+	std.debug.print(
+		"Type 3: {}\n", .{@TypeOf(&simple_array)}
+	);
+	std.debug.print(
+		"Type 4: {}\n", .{@TypeOf(string_obj)}
+	);
+}
+
+Type 1: [4]i32
+Type 2: *const [16:0]u8
+Type 3: *const [4]i32
+Type 4: []const u8
+
+
+Byte vs unicode points
+Each character in has its own unicode point in UTF-8, for example
+H is stored in the UTF-8 as 72. That means that 72 is the unicode for the character H.
+Another example is the latin capital letter A with a stroke(Ⱥ) has the unicode point 570, however
+the 570 decimal point is higher than 255 which is the highest number a byte can contain.
+So the (Ⱥ) is stored within the computers memory as the bytes C8 BA.
+
+Example to find:
+const std = @import("std");
+const stdout = std.io.getStdOut().writer();
+
+pub fn main() !void {
+	const string_object = "Ⱥ";
+	_ = try stdout.write(
+		"Bytes that represents the string object: "
+	);
+	for (string_object) |char| {
+		try stdout.print("{X} ", .{char});
+	}
+}
+
+Bytes that represents the string object: C8 BA
+
+But all english letters can be shown with a single byte, aka the ASCII.
+Characters from asian languages like Japanese will always use more than one byte, usually
+three or more bytes.
+
+examples:
+const std = @import("std");
+const stdout = std.io.getStdOut().writer();
+
+pub fn main() !void {
+	var utf8 = try std.unicode.Utf8View.init("こんにちは");
+	var iterator = utf8.iterator();
+	while (iterator.nextCodepointSlice()) |codepoint| {
+		try stdout.print(
+			"got codepoint {}\n",
+			.{std.fmt.fmtSliceHexUpper(codepoint)},
+		);
+	}
+}
+
+
+Some standard library useful functions for strings:
+
+std.mem.eql(): to compare if two strings are equal.
+std.mem.splitScalar(): to split a string into an array of substrings given a delimiter value.
+std.mem.splitSequence(): to split a string into an array of substrings given a substring delimiter.
+std.mem.startsWith(): to check if string starts with substring.
+std.mem.endsWith(): to check if a string ends with substring.
+std.mem.trim(): to remove specific values from both start and end of the string.
+std.mem.concat(): to concatenate strings together.
+std.mem.count(): to count the occurrences of substring in the string.
+std.mem.replace(): to replace the occurrences of substring in the string.
+
+These all comes from the mem library of Zig Standard Library. This module
+contains multiple functions and methods that are useful to work with memory
+and sequences of bytes in general.
+
+eql() is used to check if two arrays of data are equal or not.
+splitScalar() and splitSequence() are useful to split a tring into
+multiple fragments, like the split from python. The difference between these two
+are that splitScalar() uses a single character as the separator to split the string, while splitSequemce()
+uses a sequence of characters as the seperator, practical example comes later.
+The startsWith() and endsWith() functios are pretty easy. They return a boolean value
+indicating if the string (the array of data) begins or ends with the sequence provided:
+
+const name: []const u8 = "Vegard";
+try stdout.print(
+	"{any}\n", .{std.mem.startsWith(u8, name, "Ve")}
+);
+True
+
+The concat() function concatenates two or more strings together.
+The process of concatenating the strings involves allocating enough space to
+accomodate all the strings together, this concat() function recieves an allocator object as input.
+
+const str1 = "Hello";
+const str2 = " you!";
+const str3 = try std.mem.concat(
+	allocator, u8, &[_][]const u8{ str1, str2 }
+);
+try stdout.print("{s}\n", .{str3});
